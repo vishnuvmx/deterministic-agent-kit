@@ -211,16 +211,37 @@ class StopHookTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0)
         self.assertEqual(json.loads(proc.stdout), {})
 
-    def test_stop_hook_blocks_on_failing_repo(self) -> None:
+    def _setup_git_repo(self, repo: Path) -> None:
+        scripts = repo / "skills" / "deterministic-code-quality" / "scripts"
+        scripts.mkdir(parents=True)
+        for name in ("check_comments.py", "check_boundaries.py", "check_markdown_budget.py", "verify_all.sh"):
+            target = scripts / name
+            target.write_bytes((SCRIPTS_DIR / name).read_bytes())
+            target.chmod(0o755)
+        (repo / "pyproject.toml").write_text("[tool.mypy]\nstrict = true\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "init", "-b", "main"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, capture_output=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo),
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@local",
+                "commit",
+                "-m",
+                "init",
+            ],
+            check=True,
+            capture_output=True,
+        )
+
+    def test_stop_hook_blocks_on_changed_failing_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
-            scripts = repo / "skills" / "deterministic-code-quality" / "scripts"
-            scripts.mkdir(parents=True)
-            for name in ("check_comments.py", "check_boundaries.py", "check_markdown_budget.py", "verify_all.sh"):
-                target = scripts / name
-                target.write_bytes((SCRIPTS_DIR / name).read_bytes())
-                target.chmod(0o755)
-            (repo / "pyproject.toml").write_text("[tool.mypy]\nstrict = true\n", encoding="utf-8")
+            self._setup_git_repo(repo)
             (repo / "bad.py").write_text("# shortcut comment\nx = 1\n", encoding="utf-8")
             proc = subprocess.run(
                 [sys.executable, str(STOP_HOOK)],
@@ -239,6 +260,28 @@ class StopHookTests(unittest.TestCase):
             out = cast(dict[str, object], json.loads(proc.stdout))
             self.assertEqual(out.get("decision"), "continue")
             self.assertIn("disallowed-comment", str(out.get("reason", "")))
+
+    def test_stop_hook_ignores_untouched_legacy_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "legacy.py").write_text("# old comment\nx = 1\n", encoding="utf-8")
+            self._setup_git_repo(repo)
+            (repo / "clean.py").write_text("y: int = 2\n", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, str(STOP_HOOK)],
+                input=json.dumps(
+                    {
+                        "continuationActive": False,
+                        "terminationReason": "NO_TOOL_CALL",
+                        "cwd": str(repo),
+                    }
+                ),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(json.loads(proc.stdout), {})
 
 
 class VerifyRunnerAndInstallerTests(unittest.TestCase):

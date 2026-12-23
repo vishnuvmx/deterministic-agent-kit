@@ -7,6 +7,7 @@ import fnmatch
 import io
 import json
 import re
+import subprocess
 import sys
 import tokenize
 from dataclasses import asdict, dataclass
@@ -420,10 +421,46 @@ def collect_files(target: Path, exclude_globs: tuple[str, ...]) -> tuple[Path, l
     return target, files
 
 
+def collect_changed_files(target: Path, exclude_globs: tuple[str, ...]) -> list[Path]:
+    diff_proc = subprocess.run(
+        ["git", "-C", str(target), "diff", "--name-only", "--diff-filter=ACMR", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if diff_proc.returncode != 0:
+        raise RuntimeError(diff_proc.stderr.strip() or "git diff failed")
+    untracked_proc = subprocess.run(
+        ["git", "-C", str(target), "ls-files", "--others", "--exclude-standard"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if untracked_proc.returncode != 0:
+        raise RuntimeError(untracked_proc.stderr.strip() or "git ls-files failed")
+    rel_paths = dict.fromkeys(
+        line.strip()
+        for line in (diff_proc.stdout + "\n" + untracked_proc.stdout).splitlines()
+        if line.strip()
+    )
+    files: list[Path] = []
+    for rel in sorted(rel_paths):
+        candidate = (target / rel).resolve()
+        if not candidate.is_file():
+            continue
+        if candidate.suffix.lower() not in SUPPORTED_EXTS:
+            continue
+        if is_excluded(candidate, target, exclude_globs):
+            continue
+        files.append(candidate)
+    return files
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Enforce deterministic comment allowlist.")
     parser.add_argument("target", nargs="?", default=".", help="Directory or file to scan.")
     parser.add_argument("--exclude", action="append", default=[], help="Glob pattern to exclude.")
+    parser.add_argument("--changed-only", action="store_true", help="Scan only git-modified and untracked files.")
     parser.add_argument("--disallow-spdx", action="store_true", help="Reject SPDX-License-Identifier headers.")
     parser.add_argument("--strict-docstrings", action="store_true", help="Also disallow Python prose docstrings.")
     parser.add_argument("--format", choices=("text", "json"), default="text", help="Output format.")
@@ -436,7 +473,18 @@ def main(argv: list[str] | None = None) -> int:
     if not target.exists():
         print(f"Target does not exist: {target}", file=sys.stderr)
         return 2
-    root, files = collect_files(target, tuple(args.exclude))
+    if args.changed_only:
+        if not target.is_dir():
+            print("--changed-only requires a repository directory target.", file=sys.stderr)
+            return 2
+        try:
+            root = target
+            files = collect_changed_files(target, tuple(args.exclude))
+        except RuntimeError as exc:
+            print(f"Failed to resolve changed files: {exc}", file=sys.stderr)
+            return 2
+    else:
+        root, files = collect_files(target, tuple(args.exclude))
     violations: list[Violation] = []
     for file_path in files:
         violations.extend(

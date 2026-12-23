@@ -7,6 +7,7 @@ BOUNDARIES_CONFIG=""
 SKIP_NATIVE="0"
 WITH_TESTS="0"
 STRICT_DOCSTRINGS="0"
+CHANGED_ONLY="0"
 OUTPUT_FORMAT="text"
 EXCLUDES=()
 
@@ -23,6 +24,10 @@ while [[ $# -gt 0 ]]; do
     --exclude)
       EXCLUDES+=("$2")
       shift 2
+      ;;
+    --changed-only)
+      CHANGED_ONLY="1"
+      shift
       ;;
     --skip-native)
       SKIP_NATIVE="1"
@@ -50,10 +55,32 @@ done
 REPO_DIR="$(cd "$REPO_DIR" && pwd)"
 FAILURES=0
 
+CHANGED_FILES=()
+CHANGED_PY=()
+CHANGED_TS=()
+if [[ "$CHANGED_ONLY" == "1" ]]; then
+  while IFS= read -r rel_file; do
+    [[ -n "$rel_file" && -f "$REPO_DIR/$rel_file" ]] || continue
+    CHANGED_FILES+=("$rel_file")
+    case "$rel_file" in
+      *.py|*.pyi) CHANGED_PY+=("$rel_file") ;;
+      *.ts|*.tsx) CHANGED_TS+=("$rel_file") ;;
+    esac
+  done < <(
+    {
+      git -C "$REPO_DIR" diff --name-only --diff-filter=ACMR HEAD
+      git -C "$REPO_DIR" ls-files --others --exclude-standard
+    } | sort -u
+  )
+fi
+
 COMMENT_ARGS=("$REPO_DIR" "--format" "$OUTPUT_FORMAT")
 for ex in "${EXCLUDES[@]}"; do
   COMMENT_ARGS+=("--exclude" "$ex")
 done
+if [[ "$CHANGED_ONLY" == "1" ]]; then
+  COMMENT_ARGS+=("--changed-only")
+fi
 if [[ "$STRICT_DOCSTRINGS" == "1" ]]; then
   COMMENT_ARGS+=("--strict-docstrings")
 fi
@@ -86,24 +113,46 @@ else
 fi
 
 if [[ "$SKIP_NATIVE" == "0" ]]; then
-  HAS_PY="$(find "$REPO_DIR" -maxdepth 4 -name '*.py' -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -print -quit)"
-  if [[ -n "$HAS_PY" ]]; then
-    if command -v ruff >/dev/null 2>&1; then
-      echo "==> ruff check"
-      if ! (cd "$REPO_DIR" && ruff check .); then
-        FAILURES=$((FAILURES + 1))
+  if [[ "$CHANGED_ONLY" == "1" ]]; then
+    if [[ "${#CHANGED_PY[@]}" -gt 0 ]]; then
+      if command -v ruff >/dev/null 2>&1; then
+        echo "==> ruff check (changed)"
+        if ! (cd "$REPO_DIR" && ruff check "${CHANGED_PY[@]}"); then
+          FAILURES=$((FAILURES + 1))
+        fi
+      fi
+      if command -v mypy >/dev/null 2>&1 && [[ -f "$REPO_DIR/pyproject.toml" || -f "$REPO_DIR/mypy.ini" ]]; then
+        echo "==> mypy (changed)"
+        if ! (cd "$REPO_DIR" && mypy "${CHANGED_PY[@]}"); then
+          FAILURES=$((FAILURES + 1))
+        fi
       fi
     fi
-    if command -v mypy >/dev/null 2>&1 && [[ -f "$REPO_DIR/pyproject.toml" || -f "$REPO_DIR/mypy.ini" ]]; then
-      echo "==> mypy"
-      if ! (cd "$REPO_DIR" && mypy .); then
-        FAILURES=$((FAILURES + 1))
-      fi
-    fi
-  fi
 
-  if [[ -f "$REPO_DIR/tsconfig.json" ]] && command -v npx >/dev/null 2>&1; then
-    if [[ -x "$REPO_DIR/node_modules/.bin/tsc" ]]; then
+    if [[ "${#CHANGED_TS[@]}" -gt 0 && -f "$REPO_DIR/tsconfig.json" && -x "$REPO_DIR/node_modules/.bin/tsc" ]]; then
+      echo "==> tsc --noEmit"
+      if ! (cd "$REPO_DIR" && ./node_modules/.bin/tsc --noEmit); then
+        FAILURES=$((FAILURES + 1))
+      fi
+    fi
+  else
+    HAS_PY="$(find "$REPO_DIR" -maxdepth 4 -name '*.py' -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/.venv/*' -print -quit)"
+    if [[ -n "$HAS_PY" ]]; then
+      if command -v ruff >/dev/null 2>&1; then
+        echo "==> ruff check"
+        if ! (cd "$REPO_DIR" && ruff check .); then
+          FAILURES=$((FAILURES + 1))
+        fi
+      fi
+      if command -v mypy >/dev/null 2>&1 && [[ -f "$REPO_DIR/pyproject.toml" || -f "$REPO_DIR/mypy.ini" ]]; then
+        echo "==> mypy"
+        if ! (cd "$REPO_DIR" && mypy .); then
+          FAILURES=$((FAILURES + 1))
+        fi
+      fi
+    fi
+
+    if [[ -f "$REPO_DIR/tsconfig.json" && -x "$REPO_DIR/node_modules/.bin/tsc" ]]; then
       echo "==> tsc --noEmit"
       if ! (cd "$REPO_DIR" && ./node_modules/.bin/tsc --noEmit); then
         FAILURES=$((FAILURES + 1))

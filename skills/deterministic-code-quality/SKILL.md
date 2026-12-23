@@ -15,7 +15,7 @@ Treat the repository as memory. Do not rely on prompt memory, manual PR review, 
 
 ## Execution Protocol
 
-Follow these steps in order for every non-trivial code change or repo hardening task. Do not skip verification even if the change looks small.
+Follow these steps for non-trivial code changes or repo hardening tasks. For small edits, run `--changed-only` so unrelated legacy files do not block you.
 
 1. **Inspect existing guardrails first**
    Check for `tsconfig.json`, `pyproject.toml`, `ruff.toml`, `eslint.config.*`, `boundaries.config.json`, `AGENTS.md`, and CI workflows. Reuse the repository's existing runner before adding new tooling.
@@ -36,7 +36,7 @@ Follow these steps in order for every non-trivial code change or repo hardening 
    - Only allow comments that are required interpreter headers (`#!`), `SPDX-License-Identifier:`, or explicit links to external issues or upstream dependencies (`https://...`, `issue #123`, `GH-123`, `upstream: <ref>`).
 
 5. **Run deterministic verification in an isolated environment**
-   - Execute [verify_all.sh](./scripts/verify_all.sh) (or the repo's equivalent typecheck + lint + test + guardrail command).
+   - Execute [verify_all.sh](./scripts/verify_all.sh) with `--changed-only` for targeted edits, or full-repo mode in CI / PR checks.
    - Prefer isolated agent environments, containers, or CI VMs for heavy suites; see [github-verify.yml](./templates/github-verify.yml).
    - When a check fails, fix the code or type definition and re-run until exit code is `0`. Never weaken or bypass a failing check to pass.
 

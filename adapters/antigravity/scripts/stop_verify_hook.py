@@ -52,8 +52,11 @@ def main() -> int:
     if not has_config and not (cwd / "pyproject.toml").is_file() and not (cwd / "tsconfig.json").is_file():
         print("{}")
         return 0
+    if not (cwd / ".git").exists():
+        print("{}")
+        return 0
     result = subprocess.run(
-        ["bash", str(script), "--repo", str(cwd)],
+        ["bash", str(script), "--repo", str(cwd), "--changed-only"],
         capture_output=True,
         text=True,
         check=False,
