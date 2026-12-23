@@ -56,6 +56,19 @@ deterministic-agent-kit/
 
 ## Install Anywhere
 
+### Via `npx` (Recommended for Antigravity Desktop & Other Machines)
+
+```bash
+npx github:vishnuvmx/deterministic-agent-kit --target antigravity-global
+npx github:vishnuvmx/deterministic-agent-kit --target antigravity-plugin --dest /path/to/repo
+npx github:vishnuvmx/deterministic-agent-kit --target repo --dest /path/to/repo
+npx github:vishnuvmx/deterministic-agent-kit --target claude-global
+npx github:vishnuvmx/deterministic-agent-kit --target cursor-repo --dest /path/to/repo
+npx github:vishnuvmx/deterministic-agent-kit verify --repo /path/to/repo
+```
+
+### From a Local Clone
+
 ```bash
 ./install.sh --target antigravity-global
 ./install.sh --target antigravity-plugin --dest /path/to/repo

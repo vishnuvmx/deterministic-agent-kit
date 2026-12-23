@@ -1,0 +1,25 @@
+{
+  "name": "deterministic-agent-kit",
+  "version": "1.0.0",
+  "description": "Reusable, model-agnostic AI agent skill and deterministic code quality guardrails.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "deterministic-agent-kit": "./bin/cli.mjs"
+  },
+  "files": [
+    "AGENTS.md",
+    "README.md",
+    "install.sh",
+    "bin/",
+    "skills/",
+    "adapters/",
+    "examples/"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --check bin/cli.mjs && node --check skills/deterministic-code-quality/templates/eslint.boundaries.mjs && python3 -m unittest discover -s tests -v"
+  }
+}
