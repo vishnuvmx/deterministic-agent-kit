@@ -1,0 +1,9 @@
+FROM python:3.12-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends bash git \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir mypy ruff
+
+WORKDIR /workspace
+
+ENTRYPOINT ["bash", "/workspace/.agents/skills/deterministic-code-quality/scripts/verify_all.sh", "--repo", "/workspace"]

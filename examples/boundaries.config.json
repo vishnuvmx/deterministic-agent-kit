@@ -1,0 +1,30 @@
+{
+  "root": "examples/passing",
+  "rules": [
+    {
+      "id": "no-server-in-client",
+      "fromGlobs": ["client/**", "**/*.client.ts", "**/*.client.tsx"],
+      "forbidImportGlobs": ["server/**", "**/*.server.ts", "**/*.server.tsx"],
+      "forbidExternalModules": ["node:fs", "fs", "sqlite3"],
+      "message": "Client paths must not import server code or Node I/O modules.",
+      "fix": "Move shared types to shared/ or call a server API boundary."
+    },
+    {
+      "id": "pure-hot-path",
+      "fromGlobs": ["hot-path/**", "**/*.hot.ts", "**/*.hot.py"],
+      "forbidImportGlobs": ["server/**", "client/**", "db/**"],
+      "forbidExternalModules": ["node:fs", "fs", "axios", "requests", "subprocess"],
+      "message": "Hot-path code must stay pure CPU logic free of I/O or server dependencies.",
+      "fix": "Inject pre-loaded immutable data into the hot-path function."
+    }
+  ],
+  "filenameRules": [
+    {
+      "id": "hot-path-suffix",
+      "dirGlob": "hot-path/**",
+      "mustMatchRegex": "\\.hot\\.(ts|py)$",
+      "message": "Files under hot-path/ must use the .hot.ts or .hot.py suffix.",
+      "fix": "Rename the file to include .hot before its extension."
+    }
+  ]
+}

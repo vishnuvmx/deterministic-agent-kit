@@ -1,0 +1,13 @@
+---
+description: Enforce deterministic code quality guardrails over prompt memory
+alwaysApply: true
+---
+
+Follow `.agents/skills/deterministic-code-quality/SKILL.md` for every code, guardrail, or rule edit:
+
+- Model invariants in strict types; never silence errors with `any` or unlinked suppressions.
+- Express architectural boundaries through directory structure and filenames.
+- Write zero explanatory code comments; allow only shebangs, `SPDX-License-Identifier:`, or external issue/upstream links.
+- Promote recurring mistakes to lint/type/boundary rules instead of growing markdown rules.
+- Defer formal verification (TLA+/Lean) until system architecture matures.
+- Verify with `bash .agents/skills/deterministic-code-quality/scripts/verify_all.sh --repo .` before reporting done.
