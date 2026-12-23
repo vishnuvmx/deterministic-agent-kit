@@ -64,8 +64,10 @@ npx github:vishnuvmx/deterministic-agent-kit --target antigravity-plugin --dest 
 npx github:vishnuvmx/deterministic-agent-kit --target repo --dest /path/to/repo
 npx github:vishnuvmx/deterministic-agent-kit --target claude-global
 npx github:vishnuvmx/deterministic-agent-kit --target cursor-repo --dest /path/to/repo
-npx github:vishnuvmx/deterministic-agent-kit verify --repo /path/to/repo
+npx github:vishnuvmx/deterministic-agent-kit verify --repo /path/to/repo --changed-only --artifact proof.md
 ```
+
+Use [evals/ablation.md](evals/ablation.md) to run a 3-way blank-chat check and prune any rule that does not beat zero instructions.
 
 ### From a Local Clone
 

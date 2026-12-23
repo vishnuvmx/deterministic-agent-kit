@@ -37,6 +37,7 @@ Follow these steps for non-trivial code changes or repo hardening tasks. For sma
 
 5. **Run deterministic verification in an isolated environment**
    - Execute [verify_all.sh](./scripts/verify_all.sh) with `--changed-only` for targeted edits, or full-repo mode in CI / PR checks.
+   - Pass `--artifact <path>` when you need a saved proof report (checks executed, exit code, skipped tools, diff stat) instead of a chat summary.
    - Prefer isolated agent environments, containers, or CI VMs for heavy suites; see [github-verify.yml](./templates/github-verify.yml).
    - When a check fails, fix the code or type definition and re-run until exit code is `0`. Never weaken or bypass a failing check to pass.
 

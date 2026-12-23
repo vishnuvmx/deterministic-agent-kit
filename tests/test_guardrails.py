@@ -304,6 +304,60 @@ class VerifyRunnerAndInstallerTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
         self.assertIn("VERIFICATION PASSED.", proc.stdout)
 
+    def test_verify_all_writes_proof_artifact(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            artifact = Path(tmp) / "proof.md"
+            proc = subprocess.run(
+                [
+                    "bash",
+                    str(VERIFY_ALL),
+                    "--repo",
+                    str(KIT_ROOT),
+                    "--exclude",
+                    "examples/failing/*",
+                    "--boundaries",
+                    str(KIT_ROOT / "examples" / "boundaries.config.json"),
+                    "--artifact",
+                    str(artifact),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
+            self.assertTrue(artifact.is_file())
+            content = artifact.read_text(encoding="utf-8")
+            self.assertIn("# Verification Proof", content)
+            self.assertIn("**Exit Code**: 0", content)
+            self.assertIn("check_comments: PASS", content)
+            self.assertIn("check_boundaries: PASS", content)
+
+    def test_verify_all_writes_proof_artifact_on_failure(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            (repo / "bad.py").write_text("# shortcut\nx = 1\n", encoding="utf-8")
+            artifact = repo / "out" / "proof.md"
+            proc = subprocess.run(
+                [
+                    "bash",
+                    str(VERIFY_ALL),
+                    "--repo",
+                    str(repo),
+                    "--skip-native",
+                    "--artifact",
+                    str(artifact),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 1)
+            self.assertTrue(artifact.is_file())
+            content = artifact.read_text(encoding="utf-8")
+            self.assertIn("**Exit Code**: 1", content)
+            self.assertIn("check_comments: FAIL", content)
+            self.assertIn("native checks: --skip-native set", content)
+
     def test_install_plugin_assembles_valid_bundle(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp)

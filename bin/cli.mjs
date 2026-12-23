@@ -17,7 +17,7 @@ if (!command || command === "-h" || command === "--help" || command === "help") 
 Usage:
   npx github:vishnuvmx/deterministic-agent-kit install --target <mode> [--dest <path>] [--symlink] [--force] [--dry-run]
   npx github:vishnuvmx/deterministic-agent-kit --target <mode> [--dest <path>] [--symlink] [--force] [--dry-run]
-  npx github:vishnuvmx/deterministic-agent-kit verify [--repo <path>] [--boundaries <config>] [--exclude <glob>] [--with-tests]
+  npx github:vishnuvmx/deterministic-agent-kit verify [--repo <path>] [--boundaries <config>] [--exclude <glob>] [--changed-only] [--artifact <path>] [--with-tests]
 
 Targets:
   antigravity-global   Install into ~/.gemini/config/skills/deterministic-code-quality
