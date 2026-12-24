@@ -1,3 +1,12 @@
 {
-  "name": "deterministic-code-quality"
+  "name": "deterministic-code-quality",
+  "displayName": "Deterministic Code Quality",
+  "version": "1.0.0",
+  "description": "Enforces deterministic AI code quality with always-on rules, a stop-hook verification gate, strict types, architectural boundaries, and comment hygiene.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Harden this repository with deterministic type, boundary, and comment guardrails",
+    "Run deterministic verification on my changed files and fix every violation",
+    "Promote this recurring AI mistake into a lint, type, or boundary rule"
+  ]
 }

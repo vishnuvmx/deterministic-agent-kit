@@ -8,9 +8,11 @@ from pathlib import Path
 
 
 def resolve_verify_script(cwd: Path) -> Path | None:
+    plugin_root = Path(__file__).resolve().parent.parent
     candidates = (
         cwd / ".agents" / "skills" / "deterministic-code-quality" / "scripts" / "verify_all.sh",
         cwd / "skills" / "deterministic-code-quality" / "scripts" / "verify_all.sh",
+        plugin_root / "skills" / "deterministic-code-quality" / "scripts" / "verify_all.sh",
     )
     for candidate in candidates:
         if candidate.is_file():
